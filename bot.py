@@ -1,7 +1,7 @@
 import asyncio
 import os
 import threading
-import shutil  # Добавлено для копирования куки
+import shutil
 from flask import Flask
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
@@ -33,7 +33,7 @@ def run_web():
 def download_audio(query: str) -> str:
     search_query = f"ytsearch1:{query} audio"
     
-    # Копируем куки из read-only хранилища Render в рабочую директорию
+    # Копируем куки из read-only хранилища Render
     src_cookies = '/etc/secrets/cookies.txt'
     dst_cookies = 'cookies_working.txt'
     
@@ -41,11 +41,17 @@ def download_audio(query: str) -> str:
         shutil.copy2(src_cookies, dst_cookies)
         cookie_path = dst_cookies
     else:
-        cookie_path = None  # Если файла нет, не используем куки
+        cookie_path = None
     
     ydl_opts = {
         'format': 'bestaudio/best',
         'cookiefile': cookie_path,
+        # Указываем yt-dlp использовать JS-среду, если она есть
+        'extractor_args': {
+            'youtube': {
+                'player_client': ['android', 'web'],
+            }
+        },
         'postprocessors': [{
             'key': 'FFmpegExtractAudio',
             'preferredcodec': 'mp3',
