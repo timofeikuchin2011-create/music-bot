@@ -1,6 +1,7 @@
 import asyncio
 import os
 import threading
+import shutil  # Добавлено для копирования куки
 from flask import Flask
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
@@ -8,7 +9,7 @@ from aiogram.types import FSInputFile
 import yt_dlp
 
 # --- НАСТРОЙКИ ---
-BOT_TOKEN = os.environ.get("BOT_TOKEN")  # Токен берем из настроек Render
+BOT_TOKEN = os.environ.get("BOT_TOKEN")
 DOWNLOAD_DIR = "downloads"
 
 if not os.path.exists(DOWNLOAD_DIR):
@@ -17,7 +18,7 @@ if not os.path.exists(DOWNLOAD_DIR):
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 
-# --- ЗАГЛУШКА ДЛЯ RENDER (чтобы он видел открытый порт) ---
+# --- ЗАГЛУШКА ДЛЯ RENDER ---
 web_app = Flask(__name__)
 
 @web_app.route('/')
@@ -25,16 +26,26 @@ def health():
     return "Bot is running!", 200
 
 def run_web():
-    # Render сам даст нужный порт через переменную окружения PORT
     port = int(os.environ.get("PORT", 8080))
     web_app.run(host='0.0.0.0', port=port)
 
 # --- ЛОГИКА БОТА ---
 def download_audio(query: str) -> str:
     search_query = f"ytsearch1:{query} audio"
+    
+    # Копируем куки из read-only хранилища Render в рабочую директорию
+    src_cookies = '/etc/secrets/cookies.txt'
+    dst_cookies = 'cookies_working.txt'
+    
+    if os.path.exists(src_cookies):
+        shutil.copy2(src_cookies, dst_cookies)
+        cookie_path = dst_cookies
+    else:
+        cookie_path = None  # Если файла нет, не используем куки
+    
     ydl_opts = {
         'format': 'bestaudio/best',
-        'cookiefile': '/etc/secrets/cookies.txt',
+        'cookiefile': cookie_path,
         'postprocessors': [{
             'key': 'FFmpegExtractAudio',
             'preferredcodec': 'mp3',
@@ -91,9 +102,7 @@ async def handle_music_request(message: types.Message):
         await msg.edit_text("❌ Ошибка при скачивании.")
 
 async def main():
-    # Запускаем Flask в отдельном потоке (чтобы Render видел порт)
     threading.Thread(target=run_web, daemon=True).start()
-    # Запускаем бота в основном потоке
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
