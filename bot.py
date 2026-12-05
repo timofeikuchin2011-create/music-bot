@@ -34,7 +34,7 @@ def download_audio(query: str) -> str:
     search_query = f"ytsearch1:{query} audio"
     ydl_opts = {
         'format': 'bestaudio/best',
-        'cookiefile': 'cookies.txt',
+        'cookiefile': '/etc/secrets/cookies.txt',
         'postprocessors': [{
             'key': 'FFmpegExtractAudio',
             'preferredcodec': 'mp3',
