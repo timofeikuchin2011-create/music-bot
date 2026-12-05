@@ -7,7 +7,7 @@ from aiogram.types import FSInputFile
 import yt_dlp
 
 # --- НАСТРОЙКИ ---
-BOT_TOKEN = "ТВОЙ_ТОКЕН_ЗДЕСЬ"
+BOT_TOKEN = os.environ.get("BOT_TOKEN")
 DOWNLOAD_DIR = "downloads"
 
 # Создаем папку для скачивания, если её нет
