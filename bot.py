@@ -50,19 +50,19 @@ def download_audio(query: str) -> str:
         'socket_timeout': 60,
         'sleep_requests': 2,
         'retries': 3,
-        # ИСПРАВЛЕНО: словарь с пустыми конфигами
         'js_runtimes': {
             'deno': {},
             'node': {},
         },
-        # ИСПРАВЛЕНО: множество
         'remote_components': {'ejs:github'},
         'extractor_args': {
             'youtubepot-bgutilhttp': {
                 'base_url': ['http://127.0.0.1:4416'],
             },
             'youtube': {
-                'player_client': ['tv_simply', 'web_safari', 'mweb', 'android'],
+                # ИСПРАВЛЕНО: используем web_music и включаем fetch_pot
+                'player_client': ['web_music'],
+                'fetch_pot': ['auto'],
             },
         },
         'postprocessors': [{
