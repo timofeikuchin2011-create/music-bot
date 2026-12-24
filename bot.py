@@ -1,7 +1,6 @@
 import asyncio
 import os
 import threading
-import shutil
 import traceback
 from flask import Flask
 from aiogram import Bot, Dispatcher, types
@@ -32,54 +31,31 @@ def run_web():
 
 # --- ЛОГИКА БОТА ---
 def download_audio(query: str) -> str:
-    search_query = f"ytsearch1:{query} audio"
-
-    src_cookies = '/etc/secrets/cookies.txt'
-    dst_cookies = 'cookies_working.txt'
-
-    if os.path.exists(src_cookies):
-        shutil.copy2(src_cookies, dst_cookies)
-        cookie_path = dst_cookies
-    else:
-        cookie_path = None
+    # Ищем на SoundCloud вместо YouTube
+    search_query = f"scsearch1:{query}"
 
     ydl_opts = {
         'format': 'bestaudio/best',
-        'cookiefile': cookie_path,
-        'source_address': '0.0.0.0',
-        'socket_timeout': 60,
-        'sleep_requests': 2,
+        'outtmpl': os.path.join(DOWNLOAD_DIR, '%(title)s.%(ext)s'),
+        'quiet': True,
+        'no_warnings': True,
+        'noplaylist': True,
         'retries': 3,
-        'js_runtimes': {
-            'deno': {},
-            'node': {},
-        },
-        'remote_components': {'ejs:github'},
-        'extractor_args': {
-            'youtubepot-bgutilhttp': {
-                'base_url': ['http://127.0.0.1:4416'],
-            },
-            'youtube': {
-                # ИСПРАВЛЕНО: используем web_music и включаем fetch_pot
-                'player_client': ['web_music'],
-                'fetch_pot': ['auto'],
-            },
-        },
+        'socket_timeout': 30,
         'postprocessors': [{
             'key': 'FFmpegExtractAudio',
             'preferredcodec': 'mp3',
             'preferredquality': '192',
         }],
-        'outtmpl': os.path.join(DOWNLOAD_DIR, '%(title)s.%(ext)s'),
-        'quiet': True,
-        'no_warnings': True,
-        'noplaylist': True,
     }
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(search_query, download=True)
-        if 'entries' in info:
+        if 'entries' in info and info['entries']:
             info = info['entries'][0]
+        else:
+            raise Exception("Ничего не найдено на SoundCloud")
+
         base_path = ydl.prepare_filename(info)
         mp3_path = os.path.splitext(base_path)[0] + '.mp3'
         if os.path.exists(mp3_path):
@@ -89,7 +65,7 @@ def download_audio(query: str) -> str:
 @dp.message(Command("start"))
 async def cmd_start(message: types.Message):
     await message.answer(
-        "Привет! 🎵 Напиши мне название песни и исполнителя, и я пришлю аудио."
+        "Привет! 🎵 Напиши мне название песни и исполнителя, и я найду и пришлю аудио из SoundCloud."
     )
 
 @dp.message()
@@ -121,7 +97,7 @@ async def handle_music_request(message: types.Message):
     except Exception as e:
         print(f"Ошибка: {e}")
         traceback.print_exc()
-        await msg.edit_text("❌ Ошибка при скачивании.")
+        await msg.edit_text("❌ Ошибка при скачивании. Попробуй другой запрос.")
 
 async def main():
     threading.Thread(target=run_web, daemon=True).start()
