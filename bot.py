@@ -17,14 +17,19 @@ DOWNLOAD_DIR = "downloads"
 if not os.path.exists(DOWNLOAD_DIR):
     os.makedirs(DOWNLOAD_DIR)
 
-# Увеличиваем общий таймаут до 120 секунд и принудительно используем IPv4
-session = AiohttpSession(
-    timeout=120,
-    connector_limit=100,
-    connector_limit_per_host=50,
-    ttl_dns_cache=300,
-    family=socket.AF_INET,
-)
+# Кастомная сессия: принудительный IPv4 и увеличенный таймаут
+class IPv4HardenedAiohttpSession(AiohttpSession):
+    def __init__(self, timeout: int = 120, pool_limit: int = 100) -> None:
+        super().__init__(timeout=timeout)
+        self._connector_init.update({
+            "family": socket.AF_INET,
+            "limit": pool_limit,
+            "limit_per_host": min(50, pool_limit),
+            "ttl_dns_cache": 300,
+            "enable_cleanup_closed": True,
+        })
+
+session = IPv4HardenedAiohttpSession(timeout=120)
 bot = Bot(token=BOT_TOKEN, session=session)
 dp = Dispatcher()
 
@@ -105,8 +110,7 @@ async def handle_music_request(message: types.Message):
             return
 
         await msg.edit_text("📤 Отправляю...")
-        
-        # Отправляем с повторными попытками при сетевых ошибках
+
         audio_file = FSInputFile(file_path)
         for attempt in range(1, 4):
             try:
@@ -123,16 +127,15 @@ async def handle_music_request(message: types.Message):
                 await asyncio.sleep(2)
 
         await msg.delete()
-        os.remove(file_path)
+
+
+os.remove(file_path)
 
     except Exception as e:
         print(f"Ошибка: {e}", flush=True)
         traceback.print_exc()
         await msg.edit_text("❌ Ошибка при скачивании или отправке.")
-        if file_path and os.path.exists
-
-
-(file_path):
+        if file_path and os.path.exists(file_path):
             try:
                 os.remove(file_path)
             except Exception:
@@ -147,6 +150,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-
-
-
