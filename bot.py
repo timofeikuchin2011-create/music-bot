@@ -46,8 +46,13 @@ def download_audio(query: str) -> str:
     ydl_opts = {
         'format': 'bestaudio/best',
         'cookiefile': cookie_path,
-        'js_runtimes': ['deno', 'node'],
-        'remote_components': ['ejs:github'],
+        # ИСПРАВЛЕНО: словарь вместо списка
+        'js_runtimes': {
+            'deno': {'path': None},
+            'node': {'path': None},
+        },
+        # ИСПРАВЛЕНО: множество вместо списка
+        'remote_components': {'ejs:github'},
         'extractor_args': {
             'youtubepot-bgutilhttp': {
                 'base_url': ['http://127.0.0.1:4416'],
