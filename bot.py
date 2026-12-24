@@ -45,14 +45,19 @@ def download_audio(query: str) -> str:
         cookie_path = None
 
     ydl_opts = {
-        'format': 'bestaudio/best[height<=480]/best',
+        'format': 'bestaudio/best',
         'cookiefile': cookie_path,
+        # Явно указываем Node.js для решения JS-задачи
+        'js_runtime': ['node'],
+        # Разрешаем загрузку EJS-скриптов для решения challenge
+        'remote_components': ['ejs:github'],
         'extractor_args': {
             'youtubepot-bgutilhttp': {
                 'base_url': ['http://127.0.0.1:4416'],
             },
             'youtube': {
-                'player_client': ['default', 'mweb', 'android', 'tv'],
+                # Набор клиентов, рекомендованный для bgutil
+                'player_client': ['mweb', 'tv', 'web_safari'],
             },
         },
         'postprocessors': [{
