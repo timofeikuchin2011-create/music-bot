@@ -32,25 +32,27 @@ def run_web():
 # --- ЛОГИКА БОТА ---
 def download_audio(query: str) -> str:
     search_query = f"ytsearch1:{query} audio"
-    
+
     # Копируем куки из read-only хранилища Render
     src_cookies = '/etc/secrets/cookies.txt'
     dst_cookies = 'cookies_working.txt'
-    
+
     if os.path.exists(src_cookies):
         shutil.copy2(src_cookies, dst_cookies)
         cookie_path = dst_cookies
     else:
         cookie_path = None
-    
+
     ydl_opts = {
         'format': 'bestaudio/best',
         'cookiefile': cookie_path,
-        # Указываем yt-dlp использовать JS-среду, если она есть
         'extractor_args': {
+            'youtubepot-bgutilhttp': {
+                'base_url': ['http://127.0.0.1:4416'],
+            },
             'youtube': {
-                'player_client': ['android', 'web'],
-            }
+                'player_client': ['android', 'tv'],
+            },
         },
         'postprocessors': [{
             'key': 'FFmpegExtractAudio',
