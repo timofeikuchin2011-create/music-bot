@@ -2,6 +2,7 @@ import asyncio
 import os
 import threading
 import shutil
+import traceback
 from flask import Flask
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
@@ -44,14 +45,14 @@ def download_audio(query: str) -> str:
         cookie_path = None
 
     ydl_opts = {
-        'format': 'bestaudio/best',
+        'format': 'bestaudio/best[height<=480]/best',
         'cookiefile': cookie_path,
         'extractor_args': {
             'youtubepot-bgutilhttp': {
                 'base_url': ['http://127.0.0.1:4416'],
             },
             'youtube': {
-                'player_client': ['android', 'tv'],
+                'player_client': ['default', 'mweb', 'android', 'tv'],
             },
         },
         'postprocessors': [{
@@ -63,6 +64,8 @@ def download_audio(query: str) -> str:
         'quiet': True,
         'no_warnings': True,
         'noplaylist': True,
+        'retries': 3,
+        'socket_timeout': 30,
     }
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -71,7 +74,9 @@ def download_audio(query: str) -> str:
             info = info['entries'][0]
         base_path = ydl.prepare_filename(info)
         mp3_path = os.path.splitext(base_path)[0] + '.mp3'
-        return mp3_path
+        if os.path.exists(mp3_path):
+            return mp3_path
+        return base_path
 
 @dp.message(Command("start"))
 async def cmd_start(message: types.Message):
@@ -107,11 +112,12 @@ async def handle_music_request(message: types.Message):
 
     except Exception as e:
         print(f"Ошибка: {e}")
+        traceback.print_exc()
         await msg.edit_text("❌ Ошибка при скачивании.")
 
 async def main():
     threading.Thread(target=run_web, daemon=True).start()
-    await dp.start_polling(bot)
+    await dp.start_polling(bot, drop_pending_updates=True)
 
 if __name__ == "__main__":
     asyncio.run(main())
