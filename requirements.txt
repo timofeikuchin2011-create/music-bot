@@ -1,4 +1,5 @@
 aiogram
 yt-dlp>=2026.11.23
 yt-dlp-ejs
+bgutil-ytdlp-pot-provider
 flask
