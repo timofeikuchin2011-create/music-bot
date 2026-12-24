@@ -1,5 +1,5 @@
 aiogram
-yt-dlp>=2026.11.23
+yt-dlp @ https://github.com/yt-dlp/yt-dlp/archive/master.tar.gz
 yt-dlp-ejs
 bgutil-ytdlp-pot-provider
 flask
