@@ -1,9 +1,11 @@
 import asyncio
 import os
+import socket
 import threading
 import traceback
 from flask import Flask
 from aiogram import Bot, Dispatcher, types
+from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.filters import Command
 from aiogram.types import FSInputFile
 import yt_dlp
@@ -15,7 +17,15 @@ DOWNLOAD_DIR = "downloads"
 if not os.path.exists(DOWNLOAD_DIR):
     os.makedirs(DOWNLOAD_DIR)
 
-bot = Bot(token=BOT_TOKEN)
+# Увеличиваем общий таймаут до 120 секунд и принудительно используем IPv4
+session = AiohttpSession(
+    timeout=120,
+    connector_limit=100,
+    connector_limit_per_host=50,
+    ttl_dns_cache=300,
+    family=socket.AF_INET,
+)
+bot = Bot(token=BOT_TOKEN, session=session)
 dp = Dispatcher()
 
 # --- ЗАГЛУШКА ДЛЯ RENDER ---
@@ -31,7 +41,6 @@ def run_web():
 
 # --- ЛОГИКА БОТА ---
 def download_audio(query: str) -> str:
-    # Ищем на SoundCloud вместо YouTube
     search_query = f"scsearch1:{query}"
 
     ydl_opts = {
@@ -45,7 +54,7 @@ def download_audio(query: str) -> str:
         'postprocessors': [{
             'key': 'FFmpegExtractAudio',
             'preferredcodec': 'mp3',
-            'preferredquality': '192',
+            'preferredquality': '128',
         }],
     }
 
@@ -58,9 +67,12 @@ def download_audio(query: str) -> str:
 
         base_path = ydl.prepare_filename(info)
         mp3_path = os.path.splitext(base_path)[0] + '.mp3'
+
         if os.path.exists(mp3_path):
             return mp3_path
-        return base_path
+        if os.path.exists(base_path):
+            return base_path
+        raise Exception(f"Файл не найден после скачивания: {mp3_path}")
 
 @dp.message(Command("start"))
 async def cmd_start(message: types.Message):
@@ -75,6 +87,7 @@ async def handle_music_request(message: types.Message):
         return
 
     msg = await message.answer(f"🔎 Ищу: {query}...")
+    file_path = None
     try:
         loop = asyncio.get_running_loop()
         file_path = await loop.run_in_executor(None, download_audio, query)
@@ -83,25 +96,57 @@ async def handle_music_request(message: types.Message):
             await msg.edit_text("❌ Не удалось скачать файл.")
             return
 
-        if os.path.getsize(file_path) > 50 * 1024 * 1024:
-            await msg.edit_text("❌ Файл больше 50 МБ.")
+        file_size = os.path.getsize(file_path)
+        print(f"Файл готов: {file_path} ({file_size / 1024 / 1024:.2f} МБ)", flush=True)
+
+        if file_size > 45 * 1024 * 1024:
+            await msg.edit_text("❌ Файл больше 45 МБ, Telegram не примет.")
             os.remove(file_path)
             return
 
         await msg.edit_text("📤 Отправляю...")
+        
+        # Отправляем с повторными попытками при сетевых ошибках
         audio_file = FSInputFile(file_path)
-        await message.answer_audio(audio=audio_file, caption=f"🎧 {query}")
+        for attempt in range(1, 4):
+            try:
+                await message.answer_audio(
+                    audio=audio_file,
+                    caption=f"🎧 {query}",
+                    request_timeout=120,
+                )
+                break
+            except Exception as send_err:
+                print(f"Попытка отправки {attempt}/3 не удалась: {send_err}", flush=True)
+                if attempt == 3:
+                    raise
+                await asyncio.sleep(2)
+
         await msg.delete()
         os.remove(file_path)
 
     except Exception as e:
-        print(f"Ошибка: {e}")
+        print(f"Ошибка: {e}", flush=True)
         traceback.print_exc()
-        await msg.edit_text("❌ Ошибка при скачивании. Попробуй другой запрос.")
+        await msg.edit_text("❌ Ошибка при скачивании или отправке.")
+        if file_path and os.path.exists
+
+
+(file_path):
+            try:
+                os.remove(file_path)
+            except Exception:
+                pass
 
 async def main():
     threading.Thread(target=run_web, daemon=True).start()
-    await dp.start_polling(bot, drop_pending_updates=True)
+    try:
+        await dp.start_polling(bot, drop_pending_updates=True)
+    finally:
+        await bot.session.close()
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+
+
