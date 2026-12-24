@@ -46,24 +46,22 @@ def download_audio(query: str) -> str:
     ydl_opts = {
         'format': 'bestaudio/best',
         'cookiefile': cookie_path,
-        # Принудительно используем IPv4
         'source_address': '0.0.0.0',
-        # Увеличиваем таймауты и добавляем задержки
         'socket_timeout': 60,
         'sleep_requests': 2,
         'retries': 3,
-        # Явно указываем JS-рантаймы
+        # ИСПРАВЛЕНО: словарь с пустыми конфигами
         'js_runtimes': {
-            'deno': {'path': None},
-            'node': {'path': None},
+            'deno': {},
+            'node': {},
         },
+        # ИСПРАВЛЕНО: множество
         'remote_components': {'ejs:github'},
         'extractor_args': {
             'youtubepot-bgutilhttp': {
                 'base_url': ['http://127.0.0.1:4416'],
             },
             'youtube': {
-                # Расширенный список клиентов
                 'player_client': ['tv_simply', 'web_safari', 'mweb', 'android'],
             },
         },
