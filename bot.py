@@ -127,9 +127,7 @@ async def handle_music_request(message: types.Message):
                 await asyncio.sleep(2)
 
         await msg.delete()
-
-
-os.remove(file_path)
+        os.remove(file_path)
 
     except Exception as e:
         print(f"Ошибка: {e}", flush=True)
