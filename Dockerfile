@@ -1,6 +1,6 @@
 FROM python:3.11-slim
 
-# FFmpeg, git и официальный Node.js 22 (нужен для PO-token провайдера и JS-задач)
+# FFmpeg, git и официальный Node.js 22
 RUN apt-get update && apt-get install -y ffmpeg curl git && \
     curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && \
     apt-get install -y nodejs && \
@@ -15,6 +15,6 @@ RUN git clone --single-branch --branch 2.0.2 https://github.com/Brainicism/bguti
     cd /opt/bgutil/server && npm ci && npx tsc
 
 COPY . .
+RUN chmod +x /app/docker-entrypoint.sh
 
-# Запускаем провайдер в фоне, затем бота
-CMD ["sh", "-c", "node /opt/bgutil/server/build/main.js --port 4416 & python bot.py"
+CMD ["/app/docker-entrypoint.sh"]
