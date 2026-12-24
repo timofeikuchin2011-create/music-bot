@@ -34,7 +34,6 @@ def run_web():
 def download_audio(query: str) -> str:
     search_query = f"ytsearch1:{query} audio"
 
-    # Копируем куки из read-only хранилища Render
     src_cookies = '/etc/secrets/cookies.txt'
     dst_cookies = 'cookies_working.txt'
 
@@ -47,18 +46,13 @@ def download_audio(query: str) -> str:
     ydl_opts = {
         'format': 'bestaudio/best',
         'cookiefile': cookie_path,
-        # 1. Явно указываем Node.js как JS-движок
-        'js_runtime': ['node'],
-        # 2. Разрешаем загрузку EJS-скриптов для решения challenge
+        'js_runtime': ['deno'],  # Deno вместо Node.js
         'remote_components': ['ejs:github'],
         'extractor_args': {
             'youtubepot-bgutilhttp': {
                 'base_url': ['http://127.0.0.1:4416'],
             },
-            'youtube': {
-                # 3. Клиенты, которые сейчас стабильно работают
-                'player_client': ['tv_simply', 'webpage', 'mweb'],
-            },
+            # player_client УБРАН — yt-dlp сам выберет рабочий клиент
         },
         'postprocessors': [{
             'key': 'FFmpegExtractAudio',
