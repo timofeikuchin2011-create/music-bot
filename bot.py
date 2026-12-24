@@ -47,17 +47,17 @@ def download_audio(query: str) -> str:
     ydl_opts = {
         'format': 'bestaudio/best',
         'cookiefile': cookie_path,
-        # Явно указываем Node.js для решения JS-задачи
+        # 1. Явно указываем Node.js как JS-движок
         'js_runtime': ['node'],
-        # Разрешаем загрузку EJS-скриптов для решения challenge
+        # 2. Разрешаем загрузку EJS-скриптов для решения challenge
         'remote_components': ['ejs:github'],
         'extractor_args': {
             'youtubepot-bgutilhttp': {
                 'base_url': ['http://127.0.0.1:4416'],
             },
             'youtube': {
-                # Набор клиентов, рекомендованный для bgutil
-                'player_client': ['mweb', 'tv', 'web_safari'],
+                # 3. Клиенты, которые сейчас стабильно работают
+                'player_client': ['tv_simply', 'webpage', 'mweb'],
             },
         },
         'postprocessors': [{
